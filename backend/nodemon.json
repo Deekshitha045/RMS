@@ -1,0 +1,10 @@
+{
+  "ignore": [
+    "uploads/*",
+    "*.pdf",
+    "*.xlsx",
+    "scratch/*",
+    "src/assets/*"
+  ],
+  "ext": "js,json"
+}

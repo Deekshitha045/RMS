@@ -1,0 +1,10 @@
+[build]
+  # Assuming your React app is in the "frontend" folder
+  base = "frontend"
+  publish = "dist"
+  command = "npm run build"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
