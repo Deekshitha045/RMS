@@ -34,10 +34,24 @@ async function setResetToken(userId, token, expiry) {
   ]);
 }
 
+async function getAllUsers() {
+  return await query('SELECT id, username, email, role, status, full_name, phone, created_at FROM users ORDER BY id DESC');
+}
+
+async function createUser({ username, email, password, role, status, full_name, phone }) {
+  return await query(
+    `INSERT INTO users (username, email, password, role, status, full_name, phone)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [username, email, password, role || 'Admin', status || 'Active', full_name || username, phone || '']
+  );
+}
+
 module.exports = {
   findUserByUsername,
   findUserByEmail,
   findUserByResetToken,
   updatePassword,
-  setResetToken
+  setResetToken,
+  getAllUsers,
+  createUser
 };

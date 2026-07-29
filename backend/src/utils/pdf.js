@@ -97,7 +97,8 @@ async function drawReceipt(doc, {
   total, 
   amount_in_words,
   isSalary = false,
-  sealPath
+  sealPath,
+  qrBuffer = null
 }) {
   const labels = isSalary ? {
     name: 'Employee Name',
@@ -251,17 +252,29 @@ async function drawReceipt(doc, {
   currentY += 26; // Advance past the total row!
 
   // 7. Footer - Pushed to the bottom of the page safely inside border
-  const footerY = currentY + 25;
+  const footerY = currentY + 20;
   
-  const sealWidth = 50;
-  const sealHeight = 50;
-  const sealX = pageWidth - margin - sealWidth - 25; 
-  const sealY = footerY - 20; // Float the seal nicely above its text line
-  
-  // Rupees in Words - Left Aligned to match strictly
-  doc.font('Times-Bold').fontSize(9).text('Rupees in Words:', margin + 10, footerY + 25);
-  doc.font('Times-BoldItalic').text(amount_in_words || 'Zero Only', margin + 90, footerY + 25);
-  doc.moveTo(margin + 88, footerY + 36).lineTo(sealX - 15, footerY + 36).lineWidth(0.5).dash(1, { space: 1 }).stroke().undash();
+  const sealWidth = 45;
+  const sealHeight = 45;
+  const sealX = pageWidth - margin - sealWidth - 20; 
+  const sealY = footerY - 15;
+
+  // QR Code on bottom left
+  if (qrBuffer) {
+    try {
+      const qrSize = 42;
+      doc.image(qrBuffer, margin + 8, footerY - 15, { width: qrSize, height: qrSize });
+      doc.font('Times-Bold').fontSize(6.5).text('Scan to verify', margin + 5, footerY + 28, { width: qrSize + 6, align: 'center' });
+    } catch (e) {
+      console.error('Failed to render QR Code on PDF:', e);
+    }
+  }
+
+  // Rupees in Words - Positioned after QR code
+  const wordsX = qrBuffer ? margin + 60 : margin + 10;
+  doc.font('Times-Bold').fontSize(8.5).text('Rupees in Words:', wordsX, footerY + 20);
+  doc.font('Times-BoldItalic').text(amount_in_words || 'Zero Only', wordsX + 75, footerY + 20);
+  doc.moveTo(wordsX + 73, footerY + 30).lineTo(sealX - 10, footerY + 30).lineWidth(0.5).dash(1, { space: 1 }).stroke().undash();
 
   if (sealPath) {
     try {
@@ -277,14 +290,25 @@ async function drawReceipt(doc, {
     }
   }
 
-  doc.moveTo(sealX - 10, footerY + 36).lineTo(sealX + sealWidth + 10, footerY + 36).lineWidth(1).stroke();
-  doc.font('Times-Bold').fontSize(8.5).text('SCHOOL SEAL', sealX - 10, footerY + 41, { width: sealWidth + 20, align: 'center' });
+  doc.moveTo(sealX - 5, footerY + 32).lineTo(sealX + sealWidth + 5, footerY + 32).lineWidth(1).stroke();
+  doc.font('Times-Bold').fontSize(8).text('SCHOOL SEAL', sealX - 5, footerY + 36, { width: sealWidth + 10, align: 'center' });
 }
 
 async function generateFeePdf(receipt, outputPath = null, dynamicSettings = null) {
   if (outputPath) await ensureDirectory(outputPath);
   if (!dynamicSettings) dynamicSettings = await getDynamicSettings();
   
+  // Generate QR Verification Token & Buffer
+  let qrBuffer = null;
+  try {
+    const { getOrCreateVerificationToken, getVerificationUrl, generateQrCodeBuffer } = require('../services/qrService');
+    const tokenObj = await getOrCreateVerificationToken(receipt.receipt_no, 'Fee', receipt.student_id);
+    const verificationUrl = getVerificationUrl(tokenObj.public_token);
+    qrBuffer = await generateQrCodeBuffer(verificationUrl);
+  } catch (err) {
+    console.error('Failed to generate QR token for fee PDF:', err);
+  }
+
   const doc = new PDFDocument({ size: 'A5', margin: 0 });
   
   let stream;
@@ -327,7 +351,8 @@ async function generateFeePdf(receipt, outputPath = null, dynamicSettings = null
     total: money(receipt.amount),
     amount_in_words: receipt.amount_in_words,
     isSalary: false,
-    sealPath: dynamicSettings.fee_seal
+    sealPath: dynamicSettings.fee_seal,
+    qrBuffer
   });
 
   doc.end();
@@ -343,6 +368,17 @@ async function generateSalaryPdf(receipt, outputPath = null, dynamicSettings = n
   if (outputPath) await ensureDirectory(outputPath);
   if (!dynamicSettings) dynamicSettings = await getDynamicSettings();
   
+  // Generate QR Verification Token & Buffer for Salary Slip
+  let qrBuffer = null;
+  try {
+    const { getOrCreateVerificationToken, getVerificationUrl, generateQrCodeBuffer } = require('../services/qrService');
+    const tokenObj = await getOrCreateVerificationToken(receipt.receipt_no, 'Salary', null, receipt.employee_id);
+    const verificationUrl = getVerificationUrl(tokenObj.public_token);
+    qrBuffer = await generateQrCodeBuffer(verificationUrl);
+  } catch (err) {
+    console.error('Failed to generate QR token for salary PDF:', err);
+  }
+
   const doc = new PDFDocument({ size: 'A5', margin: 0 });
 
   let stream;
@@ -379,7 +415,8 @@ async function generateSalaryPdf(receipt, outputPath = null, dynamicSettings = n
     total: money(netSalaryVal),
     amount_in_words: amountInWords,
     isSalary: true,
-    sealPath: dynamicSettings.salary_seal
+    sealPath: dynamicSettings.salary_seal,
+    qrBuffer
   });
 
   doc.end();

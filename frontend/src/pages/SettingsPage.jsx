@@ -298,7 +298,7 @@ export default function SettingsPage() {
         {/* Salary Receipt Settings */}
         <Panel className="p-8 space-y-8">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Salary Receipt </h3>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Salary Receipt </h3>
             <p className="text-[13px] text-slate-500 mt-1">Configure assets for employee salary slips.</p>
           </div>
 
@@ -312,15 +312,135 @@ export default function SettingsPage() {
         </Panel>
       </div>
 
-      <Panel className="p-6 bg-purple-50 border-purple-100">
+      {/* Online Payment Gateway Settings */}
+      <Panel className="p-8 space-y-6">
+        <div>
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Online Payment Gateway Configuration</h3>
+          <p className="text-[13px] text-slate-500 mt-1">Configure Razorpay or Stripe online checkout parameters for Parent Portal and Fee Management.</p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+          <div>
+            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Online Payments Status</label>
+            <select
+              value={settings.enable_online_payments || 'true'}
+              onChange={async (e) => {
+                setSettings({ ...settings, enable_online_payments: e.target.value });
+                await api.post('/settings', { key: 'enable_online_payments', value: e.target.value });
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none"
+            >
+              <option value="true">Enabled (Accept Online Fee Payments)</option>
+              <option value="false">Disabled</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Payment Provider</label>
+            <select
+              value={settings.payment_provider || 'Razorpay'}
+              onChange={async (e) => {
+                setSettings({ ...settings, payment_provider: e.target.value });
+                await api.post('/settings', { key: 'payment_provider', value: e.target.value });
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none"
+            >
+              <option value="Razorpay">Razorpay (India - UPI, Cards, NetBanking)</option>
+              <option value="Stripe">Stripe (International Credit/Debit Cards)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Gateway Key ID / Public Key</label>
+            <input
+              type="text"
+              placeholder="e.g. rzp_test_xxxxx or pk_test_xxxxx"
+              value={settings.payment_public_key || ''}
+              onChange={(e) => setSettings({ ...settings, payment_public_key: e.target.value })}
+              onBlur={async (e) => {
+                await api.post('/settings', { key: 'payment_public_key', value: e.target.value });
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Environment Mode</label>
+            <select
+              value={settings.payment_mode || 'Test'}
+              onChange={async (e) => {
+                setSettings({ ...settings, payment_mode: e.target.value });
+                await api.post('/settings', { key: 'payment_mode', value: e.target.value });
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none"
+            >
+              <option value="Test">Test / Sandbox Mode</option>
+              <option value="Live">Live Production Mode</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Integration Test Actions */}
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-3">
+          <button
+            onClick={async () => {
+              try {
+                const res = await api.post('/settings/test-gateway');
+                setMessage({ type: 'success', text: res.data.message });
+              } catch (err) {
+                setMessage({ type: 'error', text: err.response?.data?.message || 'Gateway test failed.' });
+              } finally {
+                setTimeout(() => setMessage({ type: '', text: '' }), 5000);
+              }
+            }}
+            className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
+          >
+            Test Payment Gateway Connection
+          </button>
+
+          <button
+            onClick={async () => {
+              try {
+                const res = await api.post('/settings/test-email');
+                setMessage({ type: 'success', text: res.data.message });
+              } catch (err) {
+                setMessage({ type: 'error', text: err.response?.data?.message || 'Email test failed.' });
+              } finally {
+                setTimeout(() => setMessage({ type: '', text: '' }), 5000);
+              }
+            }}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
+          >
+            Test Email SMTP Connection
+          </button>
+
+          <button
+            onClick={async () => {
+              try {
+                const res = await api.post('/settings/test-sms');
+                setMessage({ type: 'success', text: res.data.message });
+              } catch (err) {
+                setMessage({ type: 'error', text: err.response?.data?.message || 'SMS test failed.' });
+              } finally {
+                setTimeout(() => setMessage({ type: '', text: '' }), 5000);
+              }
+            }}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
+          >
+            Test SMS Connection
+          </button>
+        </div>
+      </Panel>
+
+      <Panel className="p-6 bg-purple-50 dark:bg-purple-950/40 border-purple-100 dark:border-purple-900/50">
         <div className="flex gap-4 items-start">
-          <div className="p-2 bg-white rounded-xl shadow-sm">
-            <AlertCircle className="text-purple-600" size={20} />
+          <div className="p-2 bg-white dark:bg-slate-800 rounded-xl shadow-sm">
+            <AlertCircle className="text-purple-600 dark:text-purple-400" size={20} />
           </div>
           <div>
-            <h4 className="text-[15px] font-bold text-purple-900">Important Note</h4>
-            <p className="text-[13px] text-purple-700 mt-1 leading-relaxed">
-              Uploaded images are applied to all <strong>future</strong> receipts. The <strong>seal</strong> appears at the <strong>bottom-right</strong> of every receipt. Use transparent PNG files for best results.
+            <h4 className="text-[15px] font-bold text-purple-900 dark:text-purple-200">Security Note</h4>
+            <p className="text-[13px] text-purple-700 dark:text-purple-300 mt-1 leading-relaxed">
+              Secret Keys, Webhook Secrets, and SMTP passwords are set strictly via backend <code>.env</code> variables and are never exposed to the client interface.
             </p>
           </div>
         </div>

@@ -3,7 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { authMiddleware } = require('../middleware/authMiddleware');
-const { getSettings, updateSetting, uploadSettingImage } = require('../controllers/settingsController');
+const { getSettings, updateSetting, uploadSettingImage, testEmail, testSms, testGateway } = require('../controllers/settingsController');
 
 const router = express.Router();
 
@@ -39,5 +39,8 @@ const upload = multer({
 router.get('/', authMiddleware, getSettings);
 router.post('/', authMiddleware, updateSetting);
 router.post('/upload/:type', authMiddleware, upload.single('image'), uploadSettingImage);
+router.post('/test-email', authMiddleware, testEmail);
+router.post('/test-sms', authMiddleware, testSms);
+router.post('/test-gateway', authMiddleware, testGateway);
 
 module.exports = router;

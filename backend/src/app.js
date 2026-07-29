@@ -10,6 +10,20 @@ const feeRoutes = require('./routes/feeRoutes');
 const salaryRoutes = require('./routes/salaryRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
+const academicYearRoutes = require('./routes/academicYearRoutes');
+const studentRoutes = require('./routes/studentRoutes');
+const employeeRoutes = require('./routes/employeeRoutes');
+const feeStructureRoutes = require('./routes/feeStructureRoutes');
+const discountRoutes = require('./routes/discountRoutes');
+const refundRoutes = require('./routes/refundRoutes');
+const auditLogRoutes = require('./routes/auditLogRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
+const parentRoutes = require('./routes/parentRoutes');
+const verificationRoutes = require('./routes/verificationRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
+const aiInsightRoutes = require('./routes/aiInsightRoutes');
+const activityRoutes = require('./routes/activityRoutes');
+const backupRoutes = require('./routes/backupRoutes');
 const { errorHandler, notFound } = require('./middleware/errorMiddleware');
 
 function createApp() {
@@ -44,13 +58,13 @@ function createApp() {
       await query('SELECT 1');
       res.json({
         success: true,
-        message: "TiDB Connected Successfully"
+        message: "Database Connected Successfully"
       });
     } catch (error) {
       console.error('Database connection test failed:', error);
       res.status(500).json({
         success: false,
-        message: "Failed to connect to TiDB",
+        message: "Failed to connect to database",
         error: error.message
       });
     }
@@ -62,6 +76,20 @@ function createApp() {
   app.use('/salary', salaryRoutes);
   app.use('/dashboard', dashboardRoutes);
   app.use('/settings', settingsRoutes);
+  app.use('/academic-years', academicYearRoutes);
+  app.use('/students', studentRoutes);
+  app.use('/employees', employeeRoutes);
+  app.use('/fee-structures', feeStructureRoutes);
+  app.use('/discounts', discountRoutes);
+  app.use('/refunds', refundRoutes);
+  app.use('/audit-logs', auditLogRoutes);
+  app.use('/payments', paymentRoutes);
+  app.use('/parent', parentRoutes);
+  app.use('/verification', verificationRoutes);
+  app.use('/analytics', analyticsRoutes);
+  app.use('/ai-insights', aiInsightRoutes);
+  app.use('/activities', activityRoutes);
+  app.use('/backups', backupRoutes);
 
   // Direct alias for login
   const { login } = require('./controllers/authController');

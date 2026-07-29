@@ -8,7 +8,9 @@ const {
   findUserByEmail, 
   findUserByResetToken, 
   updatePassword, 
-  setResetToken 
+  setResetToken,
+  getAllUsers,
+  createUser
 } = require('../models/userModel');
 
 async function login(req, res) {
@@ -38,14 +40,14 @@ async function login(req, res) {
     console.log(`Login successful for user: "${username}"`);
 
     const token = jwt.sign(
-      { id: user.id, username: user.username },
+      { id: user.id, username: user.username, role: user.role || 'Admin' },
       config.jwt.secret,
       { expiresIn: config.jwt.expiresIn }
     );
 
     return res.json({
       token,
-      user: { id: user.id, username: user.username, email: user.email }
+      user: { id: user.id, username: user.username, email: user.email, role: user.role || 'Admin' }
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -137,9 +139,85 @@ async function changePassword(req, res) {
   return res.json({ message: 'Password updated successfully' });
 }
 
+async function seedDemo(_req, res) {
+  try {
+    const { seedDemoData } = require('../scripts/seedDemoData');
+    await seedDemoData();
+    return res.json({ message: 'Demo data seeded successfully' });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to seed demo data', error: error.message });
+  }
+}
+
+async function adminResetUserPassword(req, res) {
+  try {
+    const { id } = req.params;
+    const defaultPass = 'Password@123';
+    const hashedPassword = await bcrypt.hash(defaultPass, 12);
+    await updatePassword(id, hashedPassword);
+
+    await logAudit({
+      user_id: req.user?.id || 1,
+      username: req.user?.username || 'Admin',
+      action: 'ADMIN_RESET_USER_PASSWORD',
+      details: `Reset password for user ID ${id} to temporary password`,
+      ip_address: req.ip
+    });
+
+    return res.json({
+      message: `Password reset successfully for user. Temporary password: ${defaultPass}`
+    });
+  } catch (error) {
+    console.error('Failed to reset user password:', error);
+    return res.status(500).json({ message: 'Failed to reset user password' });
+  }
+}
+
+async function listUsers(req, res) {
+  try {
+    const users = await getAllUsers();
+    return res.json(users);
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to list users', error: error.message });
+  }
+}
+
+async function createUserController(req, res) {
+  try {
+    const { username, email, password, role, status, full_name, phone } = req.body;
+    if (!username || !email || !password) {
+      return res.status(400).json({ message: 'Username, email, and password are required' });
+    }
+
+    const existingUser = await findUserByEmail(email);
+    if (existingUser) {
+      return res.status(400).json({ message: 'User with this email or username already exists' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+    await createUser({
+      username,
+      email,
+      password: hashedPassword,
+      role: role || 'Admin',
+      status: status || 'Active',
+      full_name: full_name || username,
+      phone: phone || ''
+    });
+
+    return res.json({ message: 'User created successfully' });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to create user', error: error.message });
+  }
+}
+
 module.exports = { 
   login,
   forgotPassword,
   resetPassword,
-  changePassword
+  changePassword,
+  adminResetUserPassword,
+  seedDemo,
+  listUsers,
+  createUserController
 };

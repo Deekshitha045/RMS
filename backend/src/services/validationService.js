@@ -7,7 +7,7 @@ const feeSchema = z.object({
   academic_year: z.string().min(1).default(`${new Date().getFullYear()}-${String(new Date().getFullYear() + 1).slice(-2)}`),
   amount: z.coerce.number().nonnegative(),
   amount_in_words: z.string().optional().default(''),
-  payment_mode: z.enum(['Cash', 'UPI', 'Bank', 'Card', 'Cheque']),
+  payment_mode: z.enum(['Cash', 'UPI', 'Bank', 'Card', 'Cheque', 'Credit Card', 'Debit Card', 'Bank Transfer', 'Demand Draft', 'Other']),
   date: z.string().min(1),
   school_maintenance_fee: z.coerce.number().nonnegative().default(0),
   term_fee: z.coerce.number().nonnegative().default(0),

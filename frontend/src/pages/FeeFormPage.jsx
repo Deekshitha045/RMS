@@ -37,11 +37,23 @@ export default function FeeFormPage() {
 
   useEffect(() => {
     if (isEdit) return;
+    const searchParams = new URLSearchParams(location.search);
+    const qStudentId = searchParams.get('studentId');
+    const qName = searchParams.get('name');
+    const qClass = searchParams.get('class');
+
     const draft = location.state || loadFeeDraft();
     if (draft) {
       setForm((current) => ({ ...current, ...normalizeFeeForm(draft) }));
+    } else if (qStudentId || qName || qClass) {
+      setForm((current) => ({
+        ...current,
+        student_id: qStudentId || current.student_id,
+        student_name: qName || current.student_name,
+        class: qClass || current.class
+      }));
     }
-  }, [isEdit, location.state]);
+  }, [isEdit, location.state, location.search]);
 
   // Auto-calculate total amount and words (Strict Sync)
   useEffect(() => {

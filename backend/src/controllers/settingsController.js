@@ -63,8 +63,57 @@ async function uploadSettingImage(req, res) {
   }
 }
 
+async function testEmail(req, res) {
+  try {
+    const { sendEmail } = require('../services/emailService');
+    const targetEmail = req.user?.email || 'admin@school.com';
+    const sent = await sendEmail({
+      to: targetEmail,
+      subject: 'School Receipt System - Email Service Test',
+      html: '<h3>Email Test Successful</h3><p>Your SMTP / Email Gateway is operating properly.</p>'
+    });
+    res.json({ message: `Test email dispatched to ${targetEmail}` });
+  } catch (error) {
+    console.error('Email test error:', error);
+    res.status(500).json({ message: 'Failed to dispatch test email. Please check SMTP settings.' });
+  }
+}
+
+async function testSms(req, res) {
+  try {
+    const { sendSms } = require('../services/notificationProvider');
+    const targetPhone = req.user?.phone || '9876543210';
+    await sendSms({
+      to: targetPhone,
+      message: 'SFMS Test Notification: Your SMS provider connection is active.'
+    });
+    res.json({ message: `Test SMS dispatched to ${targetPhone}` });
+  } catch (error) {
+    console.error('SMS test error:', error);
+    res.status(500).json({ message: 'Failed to send test SMS. Please check SMS gateway settings.' });
+  }
+}
+
+async function testGateway(req, res) {
+  try {
+    const { createOrder } = require('../services/paymentProvider');
+    const order = await createOrder({
+      amount: 100,
+      currency: 'INR',
+      receipt: `test_order_${Date.now()}`
+    });
+    res.json({ message: 'Payment gateway connection verified successfully', order });
+  } catch (error) {
+    console.error('Gateway test error:', error);
+    res.status(500).json({ message: 'Failed to verify payment gateway credentials.' });
+  }
+}
+
 module.exports = {
   getSettings,
   updateSetting,
-  uploadSettingImage
+  uploadSettingImage,
+  testEmail,
+  testSms,
+  testGateway
 };

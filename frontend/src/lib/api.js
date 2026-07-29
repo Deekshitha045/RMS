@@ -22,10 +22,11 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
+    if (error.response?.status === 401 && !window.location.pathname.endsWith('/login')) {
       sessionStorage.removeItem('school-receipt-token');
       sessionStorage.removeItem('school-receipt-user');
-      window.location.href = '/login';
+      const isParentRoute = window.location.pathname.startsWith('/parent');
+      window.location.href = isParentRoute ? '/parent/login' : '/login';
     }
     return Promise.reject(error);
   }
